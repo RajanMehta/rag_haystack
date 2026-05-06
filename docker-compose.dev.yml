@@ -22,6 +22,8 @@ services:
       - FILE_UPLOAD_PATH=/tmp/file-upload
       - HF_TOKEN=${HF_TOKEN:-}
       - PIPELINE_CONFIG=${PIPELINE_CONFIG:-en_gen}
+      - HYBRID_FUSION_MODE=${HYBRID_FUSION_MODE:-rrf}
+      - HYBRID_DENSE_WEIGHT=${HYBRID_DENSE_WEIGHT:-0.7}
       - LOCAL_MODEL_DIR=${LOCAL_MODEL_DIR:-}
       - HF_HOME=${HF_HOME:-/opt/hf_cache}
       - OLLAMA_HOST=${OLLAMA_HOST}
@@ -68,6 +70,8 @@ services:
       - FILE_UPLOAD_PATH=/tmp/file-upload
       - HF_TOKEN=${HF_TOKEN:-}
       - PIPELINE_CONFIG=${PIPELINE_CONFIG:-en_gen}
+      - HYBRID_FUSION_MODE=${HYBRID_FUSION_MODE:-rrf}  #exp_003
+      - HYBRID_DENSE_WEIGHT=${HYBRID_DENSE_WEIGHT:-0.7}  #exp_003
       - LOCAL_MODEL_DIR=${LOCAL_MODEL_DIR:-}
       - HF_HOME=${HF_HOME:-/opt/hf_cache}
       - OLLAMA_HOST=${OLLAMA_HOST}
