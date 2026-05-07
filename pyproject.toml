@@ -30,6 +30,7 @@ dependencies = [
     "jq>=1.8.0,<2.0.0",
     "pydash>=7.0.6,<8.0.0",
     "qdrant-haystack>=10.3.0,<11.0.0",
+    "fastembed-haystack>=2.3.0,<3.0.0",
     "sentence-transformers>=3.4.1,<4.0.0",
     "pandas>=2.2.3,<3.0.0",
     "beautifulsoup4>=4.12.3,<5.0.0",
@@ -80,6 +81,7 @@ line-length = 120
 "tests/test_haystack_api.py" = ["E501"]
 "tests/test_custom_components.py" = ["E501"]
 "haystack_api/pipeline/pipeline_configs/**/*.py" = ["E501"]
+"experiments/**/pipeline_config.py" = ["E501"]
 "haystack_api/prompt_templates.py" = ["E501"]
 "haystack_api/controller/__init__.py" = ["F401"]
 
