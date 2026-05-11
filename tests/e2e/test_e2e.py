@@ -48,8 +48,7 @@ def test_openapi_lists_expected_routes(client):
         "/initialized",
         "/query",
         "/generate",
-        "/file-upload",
-        "/web-scrape",
+        "/ingest",
         "/documents/count",
         "/documents/get_by_filters",
         "/documents/delete_by_filters",
@@ -135,14 +134,14 @@ def test_documents_get_by_filters_empty(client, institution_id, collection_name)
     assert r.json() == []
 
 
-# --- File upload (PDF) ---
+# --- Ingest (PDF via file input) ---
 
 
-def test_file_upload_pdf_indexes_successfully(client, institution_id, collection_name, uploaded_uuid):
+def test_ingest_pdf_indexes_successfully(client, institution_id, collection_name, uploaded_uuid):
     assert PDF_SAMPLE.exists(), f"sample fixture missing: {PDF_SAMPLE}"
     with PDF_SAMPLE.open("rb") as fh:
         r = client.post(
-            "/file-upload",
+            "/ingest",
             files={"files": (PDF_SAMPLE.name, fh, "application/pdf")},
             data={
                 "institution_id": institution_id,
@@ -261,37 +260,54 @@ def test_query_rejects_extra_field(client):
     assert r.status_code == 422
 
 
-# --- Web scrape (async) ---
+# --- Ingest (URLs, async) ---
 
 
-def test_web_scrape_validates_uuids_required(client, institution_id, collection_name):
+def test_ingest_url_validates_uuids_count(client, institution_id, collection_name):
     r = client.post(
-        "/web-scrape",
-        json={
-            "urls": ["https://example.com"],
+        "/ingest",
+        data={
+            "urls": json.dumps(["https://example.com"]),
             "institution_id": institution_id,
             "collection_name": collection_name,
+            "uuids": json.dumps([]),
         },
     )
-    assert r.status_code == 422
-    assert "urls" in r.text and "uuids" in r.text
+    assert r.status_code == 400
+    body = r.json()
+    assert "UUIDs" in body["error"]["details"]["original_error_message"]
 
 
-def test_web_scrape_submits_task(client, institution_id, collection_name):
+def test_ingest_rejects_both_files_and_urls(client, institution_id, collection_name):
+    with PDF_SAMPLE.open("rb") as fh:
+        r = client.post(
+            "/ingest",
+            files={"files": (PDF_SAMPLE.name, fh, "application/pdf")},
+            data={
+                "urls": json.dumps(["https://example.com"]),
+                "uuids": json.dumps(["a", "b"]),
+                "institution_id": institution_id,
+                "collection_name": collection_name,
+            },
+        )
+    assert r.status_code == 400
+    body = r.json()
+    assert "either" in body["error"]["details"]["original_error_message"].lower()
+
+
+def test_ingest_url_submits_task(client, institution_id, collection_name):
     r = client.post(
-        "/web-scrape",
-        json={
-            "urls": ["https://example.com"],
-            "uuids": [f"u_web_{uuid.uuid4().hex[:6]}"],
-            "tags": ["scraped"],
+        "/ingest",
+        data={
+            "urls": json.dumps(["https://example.com"]),
+            "uuids": json.dumps([f"u_web_{uuid.uuid4().hex[:6]}"]),
+            "tags": json.dumps(["scraped"]),
             "institution_id": institution_id,
             "collection_name": collection_name,
-            "preprocessor_params": {
-                "chunking_strategy": "simple",
-                "split_by": "word",
-                "split_length": 100,
-                "split_overlap": 10,
-            },
+            "chunking_strategy": "simple",
+            "split_by": "word",
+            "split_length": "100",
+            "split_overlap": "10",
         },
     )
     assert r.status_code == 200, r.text
@@ -320,18 +336,16 @@ def test_task_get_unknown_returns_payload(client):
 
 def test_task_delete(client, institution_id, collection_name):
     r = client.post(
-        "/web-scrape",
-        json={
-            "urls": ["https://example.com"],
-            "uuids": [f"u_del_{uuid.uuid4().hex[:6]}"],
+        "/ingest",
+        data={
+            "urls": json.dumps(["https://example.com"]),
+            "uuids": json.dumps([f"u_del_{uuid.uuid4().hex[:6]}"]),
             "institution_id": institution_id,
             "collection_name": collection_name,
-            "preprocessor_params": {
-                "chunking_strategy": "simple",
-                "split_by": "word",
-                "split_length": 100,
-                "split_overlap": 10,
-            },
+            "chunking_strategy": "simple",
+            "split_by": "word",
+            "split_length": "100",
+            "split_overlap": "10",
         },
     )
     task_id = r.json()["task_id"]

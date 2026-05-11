@@ -131,7 +131,7 @@ def _query_filter_builder():
 
 pipelines = [
     # --------------------------------------------------------------------------
-    # Indexing pipeline (file-upload path)
+    # Indexing pipeline (/ingest path)
     # GLiNER runs once on the full cleaned doc, before splitting.
     # --------------------------------------------------------------------------
     {
@@ -219,7 +219,7 @@ pipelines = [
         },
     },
     # --------------------------------------------------------------------------
-    # Document indexing pipeline (web-scrape path)
+    # Document indexing pipeline (URL-input path of /ingest)
     # --------------------------------------------------------------------------
     {
         "name": "document_indexing_pipeline",

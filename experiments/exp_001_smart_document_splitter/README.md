@@ -15,7 +15,7 @@ This experiment adds `SmartDocumentSplitter`: a single Haystack `@component` tha
   - `recursive` — wraps `RecursiveDocumentSplitter`; hierarchical separators (e.g. `["\n\n", "\n", ". ", " "]`)
   - `simple` — wraps the stock `DocumentSplitter`; backward-compatible rigid behavior so you can A/B inside the same service
 - **Swapped converters** — [`pipeline_config.py`](pipeline_config.py) replaces `PyPDFToDocument` / `DOCXToDocument` / `TextFileToDocument` with `MarkItDownConverter` for PDF/DOCX/TXT. Structure-aware chunking only works when upstream preserves structure, so this is part of the experiment, not an orthogonal change.
-- **Runtime strategy selection** — the `chunking_strategy` field on [`PreprocessorParams`](../../haystack_api/schema.py) flows HTTP → controller → Celery task → `run_input["documentsplitter"]`. The base dispatcher uses duck-typing (`_splitter_accepts_runtime_chunking` in [`haystack_api/tasks.py`](../../haystack_api/tasks.py)), so the same running service can chunk doc A as markdown-aware and doc B recursively.
+- **Runtime strategy selection** — the `chunking_strategy` field on [`PreprocessorParams`](../../haystack_api/controller/ingest.py) flows HTTP → controller → Celery task → `run_input["documentsplitter"]`. The base dispatcher uses duck-typing (`_splitter_accepts_runtime_chunking` in [`haystack_api/tasks.py`](../../haystack_api/tasks.py)), so the same running service can chunk doc A as markdown-aware and doc B recursively.
 
 ## How to run
 
@@ -30,19 +30,19 @@ Same PDF, three strategies — diff the resulting chunks:
 curl -F "files=@sample.pdf" \
      -F 'meta=[{"uuid":"doc-md"}]' \
      -F 'params={"index":"exp001","preprocessor_params":{"chunking_strategy":"markdown_header","split_length":200}}' \
-     http://localhost:31415/file-upload
+     http://localhost:31415/ingest
 
 # recursive (hierarchical separators)
 curl -F "files=@sample.pdf" \
      -F 'meta=[{"uuid":"doc-rec"}]' \
      -F 'params={"index":"exp001","preprocessor_params":{"chunking_strategy":"recursive","split_length":200,"separators":["\n\n","\n",". "," "]}}' \
-     http://localhost:31415/file-upload
+     http://localhost:31415/ingest
 
 # simple (stock, for comparison)
 curl -F "files=@sample.pdf" \
      -F 'meta=[{"uuid":"doc-simple"}]' \
      -F 'params={"index":"exp001","preprocessor_params":{"chunking_strategy":"simple","split_by":"word","split_length":200}}' \
-     http://localhost:31415/file-upload
+     http://localhost:31415/ingest
 ```
 
 Then inspect Qdrant (points by `meta.uuid`) to compare chunk counts, boundaries, and semantic coherence.
@@ -51,7 +51,7 @@ Then inspect Qdrant (points by `meta.uuid`) to compare chunk counts, boundaries,
 
 1. [`pipeline_config.py`](pipeline_config.py) — the indexing DAG: file-type router → MarkItDown converters → joiner → cleaner → **`SmartDocumentSplitter`** → writer.
 2. [`components/smart_document_splitter.py`](components/smart_document_splitter.py) — the dispatcher: `__init__` sets defaults; `run()` picks a strategy per call; `_run_markdown_header` / `_run_recursive` / `_run_simple` delegate to the underlying Haystack splitter.
-3. [`haystack_api/schema.py`](../../haystack_api/schema.py) — `PreprocessorParams.chunking_strategy` (field + enum validator).
+3. [`haystack_api/controller/ingest.py`](../../haystack_api/controller/ingest.py) — `PreprocessorParams.chunking_strategy` (form field consumed by `/ingest`).
 4. [`haystack_api/tasks.py`](../../haystack_api/tasks.py) — `_splitter_accepts_runtime_chunking` and the dispatch in `index_url` / `index_file`.
 
 ## Gotchas

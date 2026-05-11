@@ -184,83 +184,6 @@ class TagsRequest(FilterRequest):
     tags: Optional[List[str]] = []
 
 
-class PreprocessorParams(RequestBaseModel):
-    remove_substrings: Optional[List[str]] = None
-    chunking_strategy: Optional[str] = None
-    split_by: Optional[str] = None
-    split_length: Optional[int] = None
-    split_overlap: Optional[int] = None
-    split_respect_sentence_boundary: Optional[bool] = None
-    # MarkdownHeaderSplitter params
-    secondary_split: Optional[str] = None
-    keep_headers: Optional[bool] = None
-    split_threshold: Optional[int] = None
-    # RecursiveDocumentSplitter params
-    separators: Optional[List[str]] = None
-    split_unit: Optional[str] = None
-
-    @field_validator("chunking_strategy")
-    @classmethod
-    def validate_chunking_strategy(cls, v):
-        if v is None:
-            return v
-        allowed = {"markdown_header", "recursive", "simple"}
-        if v not in allowed:
-            raise ValueError(f"Invalid chunking_strategy '{v}'. Must be one of {allowed}")
-        return v
-
-    @field_validator("split_by")
-    @classmethod
-    def validate_split_by(cls, v):
-        if v is None:
-            return v
-        allowed = {"function", "page", "passage", "period", "word", "line", "sentence"}
-        if v not in allowed:
-            raise ValueError(f"Invalid split_by '{v}'. Must be one of {allowed}")
-        return v
-
-    @field_validator("secondary_split")
-    @classmethod
-    def validate_secondary_split(cls, v):
-        if v is None:
-            return v
-        allowed = {"word", "passage", "period", "line"}
-        if v not in allowed:
-            raise ValueError(f"Invalid secondary_split '{v}'. Must be one of {allowed}")
-        return v
-
-    @field_validator("split_unit")
-    @classmethod
-    def validate_split_unit(cls, v):
-        if v is None:
-            return v
-        allowed = {"word", "char", "token"}
-        if v not in allowed:
-            raise ValueError(f"Invalid split_unit '{v}'. Must be one of {allowed}")
-        return v
-
-    @field_validator("split_length")
-    @classmethod
-    def validate_split_length(cls, v):
-        if v is None:
-            return v
-        if v <= 0:
-            raise ValueError("split_length must be a positive integer")
-        return v
-
-    @field_validator("split_overlap")
-    @classmethod
-    def validate_split_overlap(cls, v, values):
-        if v is None:
-            return v
-        if v < 0:
-            raise ValueError("split_overlap must be >= 0")
-        split_length = values.data.get("split_length")
-        if split_length is not None and v >= split_length:
-            raise ValueError("split_overlap must be less than split_length")
-        return v
-
-
 class CssSelectorParams(RequestBaseModel):
     action: Literal["keep", "remove"]
     selector: str
@@ -272,39 +195,6 @@ class CssSelectorParams(RequestBaseModel):
 
     def get(self, item, default=None):
         return self.model_dump().get(item, default)
-
-
-class WebScraperRequest(RequestBaseModel):
-    """
-    A data model representing a web scraping request.
-
-    Attributes:
-        urls: A list of URLs
-        uuids: A list of UUIDs
-        tags: A list of tags
-        institution_id: Institution ID
-        collection_name: Collection name
-        preprocessor_params: Parameters for preprocessing
-        css_selectors: A list of dictionaries specifying CSS selectors and actions to perform on those selectors
-    """
-
-    urls: List[str] = []
-    uuids: List[str] = []
-    tags: List[str] = []
-    institution_id: Optional[str] = None
-    collection_name: Optional[str] = None
-    preprocessor_params: Optional[PreprocessorParams] = None
-    css_selectors: Optional[List[CssSelectorParams]] = None
-
-    @model_validator(mode="after")
-    def validate_mandatory_fields(self) -> "WebScraperRequest":
-        if not self.institution_id:
-            raise ValueError("institution_id is required for search_pipeline")
-        if not self.collection_name:
-            raise ValueError("collection_name is required for search_pipeline")
-        if len(self.urls) != len(self.uuids):
-            raise ValueError("Lengths of urls and uuids must be the same")
-        return self
 
 
 class AddDocument(BaseModel):

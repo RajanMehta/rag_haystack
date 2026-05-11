@@ -49,7 +49,7 @@ curl -s -X POST localhost:31415/collection/create \
 # 2. Upload the sample biomedical dataset (JSON list — one Document per item).
 #    GLiNER tags each doc with disease / drug / gene / symptom / anatomy / treatment
 #    BEFORE chunking, so every chunk inherits the same meta.
-curl -s -X POST localhost:31415/file-upload \
+curl -s -X POST localhost:31415/ingest \
      -F "files=@experiments/exp_002_gliner_biomedical_metadata/assets/biomedical_articles.json;type=application/json" \
      -F "institution_id=$INST" \
      -F "collection_name=$COLL" \

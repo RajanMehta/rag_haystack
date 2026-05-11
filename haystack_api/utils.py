@@ -124,17 +124,15 @@ def get_app() -> FastAPI:
         collection,
         document,
         evaluators,
-        file_upload,
         health,
+        ingest,
         query,
         tasks,
-        web_scrape,
     )
 
     router = APIRouter()
     router.include_router(query.router, tags=["search"])
-    router.include_router(file_upload.router, tags=["file-upload"])
-    router.include_router(web_scrape.router, tags=["web-scrape"])
+    router.include_router(ingest.router, tags=["ingest"])
     router.include_router(document.router, tags=["document"])
     router.include_router(collection.router, tags=["collection"])
     router.include_router(evaluators.router, tags=["evaluators"])
