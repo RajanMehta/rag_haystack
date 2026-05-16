@@ -1,4 +1,4 @@
-FROM qdrant/qdrant:v1.14.0-unprivileged@sha256:cf0d550caa359308c6ee6487f7298389010d611cfca098e29b6f61aeb932b365
+FROM qdrant/qdrant:v1.18.0-unprivileged@sha256:1da9d326bd559b2a22274be3faa38794e0a8e4f639e4ea5f630d3f9358699320
 
 USER 0:0
 

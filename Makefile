@@ -114,6 +114,11 @@ e2e: init-persist
 		docker-compose down --remove-orphans; \
 		exit $$status
 
+inspect-qdrant-volume:
+	docker run --rm -it \
+		-v rag_haystack_qdrant_data:/data \
+		alpine sh
+
 # GPU commands
 
 up-gpu: init-persist
