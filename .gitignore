@@ -149,3 +149,5 @@ cache
 CLAUDE.md
 .claude/
 .claude/**
+
+experiments/RETRIEVAL_ROADMAP.md
