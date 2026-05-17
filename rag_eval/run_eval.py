@@ -33,8 +33,9 @@ import httpx
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "rag_eval"
-K_VALUES = [1, 3, 5]
-RETRIEVAL_TOP_K = 5  # max k we evaluate; fetch this many, slice for smaller k
+DEFAULT_K_VALUES = "1,3,5"  # CLI default — preserves prior result-file shape
+K_VALUES: list[int] = [1, 3, 5]  # rebound in main() from --k-values
+RETRIEVAL_TOP_K = 5  # rebound in main() to max(K_VALUES)
 DEFAULT_CONCURRENCY = 8
 DEFAULT_TIMEOUT_SEC = 60.0
 
@@ -240,7 +241,22 @@ def main() -> int:
     parser.add_argument("--concurrency", type=int, default=DEFAULT_CONCURRENCY)
     parser.add_argument("--core-only", action="store_true")
     parser.add_argument("--summary-only", action="store_true")
+    parser.add_argument(
+        "--k-values",
+        default=DEFAULT_K_VALUES,
+        help=f"comma-separated k values to score (default: {DEFAULT_K_VALUES}). " "RETRIEVAL_TOP_K is set to max(k).",
+    )
     args = parser.parse_args()
+
+    global K_VALUES, RETRIEVAL_TOP_K
+    try:
+        K_VALUES = [int(x) for x in args.k_values.split(",") if x.strip()]
+    except ValueError as exc:
+        parser.error(f"--k-values must be comma-separated integers: {exc}")
+    if not K_VALUES:
+        parser.error("--k-values must contain at least one integer")
+    RETRIEVAL_TOP_K = max(K_VALUES)
+    print(f"scoring at k={K_VALUES}, fetching top {RETRIEVAL_TOP_K} per query", file=sys.stderr)
 
     suites: list[tuple[str, Path]] = []
     if not args.summary_only:
@@ -288,6 +304,8 @@ def main() -> int:
         "pipeline_name": args.pipeline_name,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "duration_seconds": round(elapsed, 1),
+        "k_values": K_VALUES,
+        "retrieval_top_k": RETRIEVAL_TOP_K,
         "queries_run": queries_run,
         "successes": sum(1 for o in outcomes if not o.error),
         "failure_count": len(failures),
